@@ -10,6 +10,11 @@ B=${B:-/dev/block/$(grep -lx PARTNAME=BOOT /sys/class/block/mmcblk0p*/uevent 2>/
 CONF=$L/bootmenu.conf
 
 die() { echo; echo "$*" >&2; exit 1; }
+# A zip made with ANY_TABLET=1 only warns about the model and the battery
+unless_any() {
+	[ -e "$HERE/any-tablet" ] || die "$* Nothing was changed."
+	echo "WARNING: $* Going on anyway."
+}
 sum() { sha256sum "$1" | cut -d' ' -f1; }
 is_ours() { head -c 2048 "$1" | grep -q 'printk\.devkmsg=on'; }
 
@@ -38,7 +43,7 @@ T580*) is=t580 ;;
 *) is= ;;
 esac
 [ "$is" = "$WANT" ] ||
-	die "This is '$device $loader', not an $NAME ($DEVICE). Nothing was changed."
+	unless_any "This is '$device $loader', not an $NAME ($DEVICE)."
 if [ "$WANT" = t580 ]; then
 	rev=$(getprop ro.boot.revision); rev=${rev:-$(getprop ro.revision)}
 	case $rev in
@@ -59,7 +64,7 @@ esac
 for p in /sys/class/power_supply/battery/capacity /sys/class/power_supply/*/capacity; do
 	[ -r "$p" ] && { level=$(cat "$p"); break; }
 done
-[ "${level:-0}" -ge 30 ] || die "Battery: ${level:-?} %. Charge it to 30 % or more first."
+[ "${level:-0}" -ge 30 ] || unless_any "Battery: ${level:-?} %. Charge it to 30 % or more first."
 cd "$HERE" || exit 1
 for f in boot.img data-linux.tar.gz tablet SHA256SUMS; do [ -s $f ] || die "$HERE/$f is missing."; done
 for f in boot.img data-linux.tar.gz tablet; do
@@ -70,7 +75,7 @@ size=$(wc -c < boot.img)
 room=$(cat "/sys/class/block/${B##*/}/size" 2>/dev/null)
 [ -z "$room" ] || [ "$size" -le $((room * 512)) ] || die "The BOOT partition is too small. Nothing was changed."
 [ "$(df -k "${L%/*}" | awk 'END { print $(NF - 2) }')" -gt 200000 ] || die "Less than 200 MB free."
-echo "$NAME, battery $level %, files are complete"
+echo "$NAME, battery ${level:-?} %, files are complete"
 
 echo "== Files to $L"
 mkdir -p "$L/images" "$L/charging" "$L/modules" || exit 1

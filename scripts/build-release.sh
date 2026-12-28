@@ -27,13 +27,15 @@ M=$D/META-INF/com/google/android
 mkdir -p "$M"
 cp "$(boot "$m")" "$D/boot.img"
 echo "$m" > "$D/tablet"
+any=
+[ -z "${ANY_TABLET:-}" ] || { any=any-tablet; echo "warns only" > "$D/$any"; }
 cp "$OUT/data-linux.tar.gz" "$ROOT/scripts/install-on-tablet.sh" "$D/"
 cp "$ROOT/scripts/twrp-update-binary" "$M/update-binary"
 echo "# TWRP runs update-binary" > "$M/updater-script"
 cd "$D"
 sha256sum boot.img data-linux.tar.gz tablet > SHA256SUMS
 find . -exec touch -d "$DAY" {} +
-python3 -m zipfile -c "../$m-linux.zip" META-INF boot.img data-linux.tar.gz tablet install-on-tablet.sh SHA256SUMS
+python3 -m zipfile -c "../$m-linux.zip" META-INF boot.img data-linux.tar.gz tablet $any install-on-tablet.sh SHA256SUMS
 cd ..
 rm -r files
 done

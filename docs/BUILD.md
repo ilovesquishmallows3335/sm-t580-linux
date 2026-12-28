@@ -49,6 +49,9 @@ scripts/build-release.sh    # the zips
 
 Both make the files for both tablets. For only one: `MODELS=t580` in front of each command.
 
+`ANY_TABLET=1 scripts/build-release.sh` makes zips that only warn about another tablet model or a
+low battery, and flash anyway. Do not share such a zip.
+
 | Result | What |
 |---|---|
 | `out/release/t585-linux.zip`, `t580-linux.zip` | Flash it in TWRP |

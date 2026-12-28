@@ -1,6 +1,6 @@
 #!/sbin/openrc-run
 # SPDX-License-Identifier: GPL-2.0
-description="SM-T585 audio mixer setup"
+description="SM-T580/T585 audio mixer setup"
 
 depend() {
 	need localmount

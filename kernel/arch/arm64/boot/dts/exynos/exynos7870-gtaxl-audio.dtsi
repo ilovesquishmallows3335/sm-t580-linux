@@ -5,9 +5,8 @@
  */
 
 / {
-	sound {
+	sound: sound {
 		compatible = "samsung,exynos7870-rt5659";
-		model = "SM-T585";
 
 		audio-routing = "HP", "HPOL",
 				"HP", "HPOR",

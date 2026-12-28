@@ -184,6 +184,11 @@ spread_irqs() {
 }
 spread_irqs
 
+case $(tr '\0' ' ' < /proc/device-tree/compatible 2>/dev/null) in
+*gtaxlwifi*) TABLET=SM-T580 BOARD=gtaxlwifi ;;
+*) TABLET=SM-T585 BOARD=gtaxllte ;;
+esac
+
 usb_gadget() {
 	mount -t configfs configfs /sys/kernel/config 2>/dev/null
 	G=/sys/kernel/config/usb_gadget/tablet
@@ -195,7 +200,7 @@ usb_gadget() {
 	echo 0x01 > "$G/bDeviceProtocol"
 	mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409"
 	echo Linux > "$G/strings/0x409/manufacturer"
-	echo "SM-T585 tablet" > "$G/strings/0x409/product"
+	echo "$TABLET tablet" > "$G/strings/0x409/product"
 	echo "network and serial" > "$G/configs/c.1/strings/0x409/configuration"
 	echo 500 > "$G/configs/c.1/MaxPower"
 	mkdir -p "$G/functions/ncm.0" "$G/functions/acm.0"
@@ -564,9 +569,9 @@ fi
 boot_stamp "initramfs rescue"
 
 hwclock -s 2>/dev/null || true
-if [ -r /etc/hostname ]; then
-	HN=$(cat /etc/hostname)
-	[ -n "$HN" ] && echo "$HN" > /proc/sys/kernel/hostname
+if [ -n "$BOARD" ]; then
+	echo "$BOARD" > /etc/hostname
+	echo "$BOARD" > /proc/sys/kernel/hostname
 fi
 mkdir -p /cache
 if [ "$CACHE_MOUNTED" -eq 1 ] || { [ -n "$CACHE_DEV" ] && mount -t ext4 -o rw "$CACHE_DEV" /cache 2>/dev/null; }; then

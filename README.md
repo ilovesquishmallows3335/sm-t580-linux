@@ -14,7 +14,7 @@ Boots Debian and other distros alongside Android, from a touch boot menu.
 
 [![License: GPL-2.0](https://img.shields.io/badge/license-GPL--2.0-93ad6b.svg)](LICENSE)
 ![Linux 7.3.10](https://img.shields.io/badge/Linux-7.3.10-0f172a.svg)
-![Tablet: SM-T585](https://img.shields.io/badge/tablet-SM--T585-3b82f6.svg)
+![Tablet: SM-T580 and SM-T585](https://img.shields.io/badge/tablet-SM--T580%20%7C%20SM--T585-3b82f6.svg)
 ![Chip: Exynos 7870](https://img.shields.io/badge/chip-Exynos%207870-64748b.svg)
 
 [Kernel](#1-the-kernel) · [Boot menu](#2-the-boot-menu) · [Charging animations](#3-charging-animations) · [Install](#install) · [Distros](#distros) · [Guides](#guides)
@@ -22,8 +22,10 @@ Boots Debian and other distros alongside Android, from a touch boot menu.
 </div>
 
 > [!IMPORTANT]
-> Only for the **SM-T585** (Galaxy Tab A6 10.1 LTE), not the SM-T580. You need TWRP, and
-> `/data` must not be encrypted. Tested on LineageOS 17.1.
+> For the **SM-T585** (Galaxy Tab A6 10.1 LTE) and the **SM-T580** (Wi-Fi). Each has its own
+> zip. You need TWRP, and `/data` must not be encrypted. Tested on an SM-T585 with
+> LineageOS 17.1. **The SM-T580 port has not run on a real tablet yet**:
+> [read this first](docs/SM-T580.md).
 
 There was no Linux for this tablet, so I made it: the kernel port, the missing drivers, the boot
 menu and the installer.
@@ -41,7 +43,7 @@ back.
 
 ## 1. The kernel
 
-Linux 7.3.10 from kernel.org, with new and changed drivers for the hardware of the SM-T585. The
+Linux 7.3.10 from kernel.org, with new and changed drivers for the hardware of these tablets. The
 same kernel and its 308 modules are made for all the distros below.
 
 ### What works
@@ -54,7 +56,7 @@ same kernel and its 308 modules are made for all the distros below.
 | ✅ | Speakers, headphones, microphone | Choose headphones by hand |
 | ✅ | Both cameras | Photos, and video with 30 pictures a second |
 | ✅ | Video chip | H.264, H.265 and VP8. Not [VP9](docs/PROBLEMS.md#youtube-does-not-play-in-gnome-web). Needs [a file from Android](docs/PROBLEMS.md#s5p-mfc-v10fw-is-missing), the installer copies it |
-| ✅ | Mobile data | |
+| ✅ | Mobile data | Only the SM-T585 has a modem |
 | ✅ | Charging, battery level | |
 | ❌ | Calls, SMS | |
 | ❔ | USB keyboard and mouse | Not tested |
@@ -144,7 +146,7 @@ python3 boot-backup.py backup
 
 Keep the file `boot-android.img`. It is your way back.
 
-**2. Flash the zip.** Copy `t585-linux.zip` from [Releases](../../releases) to the tablet. In
+**2. Flash the zip.** Copy `t585-linux.zip` (SM-T585) or `t580-linux.zip` (SM-T580) to the tablet. In
 TWRP tap **Install**, choose the zip, swipe, and restart.
 
 **3. Tap "Install a distro"** in the boot menu, answer the questions, and wait.
@@ -214,6 +216,7 @@ one feels faster.
 | Guide | For |
 |---|---|
 | [Install](docs/INSTALL.md) | Every step, update, remove |
+| [SM-T580](docs/SM-T580.md) | What is different, and what to check first |
 | [Problems](docs/PROBLEMS.md) | What the tablet says, and how to fix it |
 | [Connect from a PC](docs/CONNECT.md) | Repair a distro that does not start, over USB or Wi-Fi |
 | [Boot menu](docs/BOOT-MENU.md) | Every line, all settings, the rescue shell |

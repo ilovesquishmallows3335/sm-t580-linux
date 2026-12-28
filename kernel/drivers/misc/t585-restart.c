@@ -25,7 +25,8 @@ static int __init t585_restart_init(void)
 	struct sys_off_handler *handler;
 	struct device_node *np;
 
-	if (!of_machine_is_compatible("samsung,gtaxllte"))
+	if (!of_machine_is_compatible("samsung,gtaxllte") &&
+	    !of_machine_is_compatible("samsung,gtaxlwifi"))
 		return 0;
 
 	np = of_find_compatible_node(NULL, NULL, "samsung,exynos7870-pmu");

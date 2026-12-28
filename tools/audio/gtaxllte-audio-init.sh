@@ -2,7 +2,10 @@
 # Copyright (C) 2026 0xweird0
 # https://github.com/0xweird0/sm-t585-linux
 
-CARD=${CARD:-SMT585}
+if [ -z "${CARD:-}" ]; then
+	CARD=SMT585
+	! grep -q gtaxlwifi /proc/device-tree/compatible 2>/dev/null || CARD=SMT580
+fi
 DRY=${DRY:-0}
 failed=0
 

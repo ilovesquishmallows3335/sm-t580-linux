@@ -241,10 +241,14 @@ EOF
 	done
 }
 
+# Only the SM-T585 has a modem
+has_modem() { ! grep -q gtaxlwifi "${COMPATIBLE:-/proc/device-tree/compatible}" 2>/dev/null; }
+
 free_gb() { df -k "$L" | awk 'END { print int($(NF - 2) / 1048576) }'; }
 
 ask_all() {
 	DISTRO=; DESK=; LOGIN=; SIZE=8; USER_NAME=; HASH=; ZONE=UTC; FILE=; SSH=no; MODEM=yes; WIFI_NEW=
+	has_modem || MODEM=no
 	SWAP=zram; SWAP_MB=$(($(ram_mb) * 5 / 4)); MESA=no
 	choose "Which distro?" distro; DISTRO=$REPLY_ID; FILE=$DISTRO
 	choose "Which desktop?" desktop; DESK=$REPLY_ID; LOGIN=$(best_login)
@@ -267,7 +271,7 @@ ask_all() {
    7  Time zone       $ZONE
    8  Boot menu name  $FILE
    9  Login by SSH    $SSH
-  10  SIM and modem   $MODEM
+  10  SIM and modem   $(has_modem && echo "$MODEM" || echo "(not in this tablet)")
   11  Swap            $(swap_name)
   12  Patched Mesa    $MESA
 
@@ -287,7 +291,8 @@ EOF
 		7) ask_zone ;;
 		8) ask_file ;;
 		9) [ "$SSH" = yes ] && SSH=no || SSH=yes ;;
-		10) [ "$MODEM" = yes ] && MODEM=no || MODEM=yes ;;
+		10) has_modem || continue
+		    [ "$MODEM" = yes ] && MODEM=no || MODEM=yes ;;
 		11) ask_swap ;;
 		12) ask_mesa ;;
 		q) exit 0 ;;
@@ -804,6 +809,7 @@ desktop_keyboard() {
 }
 
 step_modem() {
+	has_modem || { echo "This tablet has none."; return; }
 	[ "$MODEM" = yes ] || { echo "Not wanted."; return; }
 	nv=$L/modem/nv_data.bin
 	if [ ! -s "$nv" ]; then

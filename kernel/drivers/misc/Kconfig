@@ -588,14 +588,14 @@ source "drivers/misc/rp1/Kconfig"
 source "drivers/misc/t585-modem/Kconfig"
 
 config T585_RESTART
-	bool "Samsung SM-T585 restart note"
+	bool "Samsung SM-T580/T585 restart note"
 	depends on ARCH_EXYNOS && MFD_SYSCON
 	help
 	  Tells the bootloader that a restart is meant. Without it the tablet
 	  turns off instead of restarting.
 
 config T585_ADDRESS
-	bool "Samsung SM-T585 Wi-Fi and Bluetooth addresses"
+	bool "Samsung SM-T580/T585 Wi-Fi and Bluetooth addresses"
 	depends on OF && NET
 	help
 	  Lets the ramdisk give the Wi-Fi and Bluetooth chips an address of

@@ -13,18 +13,39 @@ die() { echo; echo "$*" >&2; exit 1; }
 sum() { sha256sum "$1" | cut -d' ' -f1; }
 is_ours() { head -c 2048 "$1" | grep -q 'printk\.devkmsg=on'; }
 
+WANT=$(cat "$HERE/tablet" 2>/dev/null)
+case $WANT in
+t585) NAME=SM-T585 DEVICE=gtaxllte ;;
+t580) NAME=SM-T580 DEVICE=gtaxlwifi ;;
+*) die "The zip does not say for which tablet it is. Nothing was changed." ;;
+esac
+
 echo "=================================="
-echo "  SM-T585 LINUX  by 0xweird0"
+echo "  $NAME LINUX  by 0xweird0"
 echo "  github.com/0xweird0/sm-t585-linux"
 echo "=================================="
 echo
 echo "== Checks"
 [ "$(id -u)" = 0 ] || die "Run it as root: su -c 'sh $0'"
-model="$(getprop ro.product.device) $(getprop ro.boot.bootloader)"
-case $model in
-gtaxllte* | *" T585"*) ;;
-*) die "This is '$model', not an SM-T585 (gtaxllte). Nothing was changed." ;;
+# The bootloader knows the tablet for sure. The name can come from a ROM or TWRP
+# that was made for the other one.
+device=$(getprop ro.product.device) loader=$(getprop ro.boot.bootloader)
+case "$loader $device" in
+T585*) is=t585 ;;
+T580*) is=t580 ;;
+" gtaxlwifi"* | "unknown gtaxlwifi"*) is=t580 ;;
+*" gtaxllte"*) is=t585 ;;
+*) is= ;;
 esac
+[ "$is" = "$WANT" ] ||
+	die "This is '$device $loader', not an $NAME ($DEVICE). Nothing was changed."
+if [ "$WANT" = t580 ]; then
+	rev=$(getprop ro.boot.revision); rev=${rev:-$(getprop ro.revision)}
+	case $rev in
+	[0-3]) die "This is an early SM-T580 (board revision $rev) with other voltages. Nothing was changed." ;;
+	"") echo "Note: the board revision is not known. It has to be 4 or higher." ;;
+	esac
+fi
 grep -q ' /data ' /proc/mounts || mount /data 2>/dev/null
 data=$(grep ' /data ' /proc/mounts | head -n 1)
 [ -n "$data" ] || die "/data cannot be opened. See docs/PROBLEMS.md. Nothing was changed."
@@ -40,14 +61,16 @@ for p in /sys/class/power_supply/battery/capacity /sys/class/power_supply/*/capa
 done
 [ "${level:-0}" -ge 30 ] || die "Battery: ${level:-?} %. Charge it to 30 % or more first."
 cd "$HERE" || exit 1
-for f in boot.img data-linux.tar.gz SHA256SUMS; do [ -s $f ] || die "$HERE/$f is missing."; done
-for f in boot.img data-linux.tar.gz; do
+for f in boot.img data-linux.tar.gz tablet SHA256SUMS; do [ -s $f ] || die "$HERE/$f is missing."; done
+for f in boot.img data-linux.tar.gz tablet; do
 	[ "$(sum $f)" = "$(sed -n "s/^\([0-9a-f]*\)  $f\$/\1/p" SHA256SUMS)" ] || die "$f is damaged. Copy it again."
 done
 size=$(wc -c < boot.img)
 [ "$size" -le 33554432 ] || die "boot.img is too large."
+room=$(cat "/sys/class/block/${B##*/}/size" 2>/dev/null)
+[ -z "$room" ] || [ "$size" -le $((room * 512)) ] || die "The BOOT partition is too small. Nothing was changed."
 [ "$(df -k "${L%/*}" | awk 'END { print $(NF - 2) }')" -gt 200000 ] || die "Less than 200 MB free."
-echo "SM-T585, battery $level %, files are complete"
+echo "$NAME, battery $level %, files are complete"
 
 echo "== Files to $L"
 mkdir -p "$L/images" "$L/charging" "$L/modules" || exit 1

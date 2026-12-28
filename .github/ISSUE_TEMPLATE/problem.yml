@@ -11,7 +11,7 @@ body:
     id: tablet
     attributes:
       label: Tablet
-      placeholder: SM-T585
+      placeholder: SM-T585 or SM-T580
     validations:
       required: true
   - type: input

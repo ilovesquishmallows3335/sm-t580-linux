@@ -11,6 +11,8 @@ ARCH=arm64
 CROSS_COMPILE=${CROSS_COMPILE:-aarch64-linux-gnu-}
 HOSTCC=${HOSTCC:-gcc}
 HOSTCXX=${HOSTCXX:-g++}
+# Which tablets get a boot image. The kernel and the modules are the same for all
+MODELS=${MODELS:-"t585 t580"}
 CMDLINE=${CMDLINE:-"console=ttySAC2,115200 earlycon loglevel=7 androidboot.hardware=universal7870 printk.devkmsg=on"}
 export ARCH CROSS_COMPILE HOSTCC HOSTCXX CMDLINE
 export KBUILD_BUILD_USER=${KBUILD_BUILD_USER:-builder} KBUILD_BUILD_HOST=${KBUILD_BUILD_HOST:-t585}
@@ -18,6 +20,15 @@ export TZ=UTC
 DAY=${BUILD_DAY:-$(date +%Y-%m-%d)}
 export BUILD_DAY="$DAY"
 export KBUILD_BUILD_TIMESTAMP="$(LC_ALL=C date -d "$DAY" '+%a %b %e 00:00:00 UTC %Y')"
+
+board() {
+    case $1 in
+    t585) echo gtaxllte ;;
+    t580) echo gtaxlwifi ;;
+    *) echo "unknown tablet: $1 (t585 or t580)" >&2; return 1 ;;
+    esac
+}
+for m in $MODELS; do board "$m" >/dev/null || exit 1; done
 
 if [ ! -f "$SRC/Makefile" ]; then
     echo "kernel/ is missing. Clone the whole repo." >&2
@@ -81,21 +92,27 @@ KREL="$KREL" OUT="$OUT" "$ROOT/scripts/build-initramfs.sh" >> "$LOG" 2>&1
 
 echo "[5/6] packing QCDT"
 run cc -O2 -o "$OUT/dtbTool-exynos" "$ROOT/dtbtool-exynos/dtbtool-exynos.c" -lfdt
-DTB=$SRC/arch/arm64/boot/dts/exynos/exynos7870-gtaxllte.dtb
-if [ ! -f "$DTB" ]; then
-    echo "missing DTB: $DTB" >&2
-    exit 1
-fi
-run "$OUT/dtbTool-exynos" -o "$OUT/boot.qcdt" -s 2048 "$DTB"
+for m in $MODELS; do
+    DTB=$SRC/arch/arm64/boot/dts/exynos/exynos7870-$(board "$m").dtb
+    if [ ! -f "$DTB" ]; then
+        echo "missing DTB: $DTB" >&2
+        exit 1
+    fi
+    run "$OUT/dtbTool-exynos" -o "$OUT/boot-$(board "$m").qcdt" -s 2048 "$DTB"
+done
 
-echo "[6/6] building boot image"
-BOOT=$OUT/boot-gtaxllte-linux-root.img
-"$ROOT/scripts/make-bootimg.sh" \
-    "$SRC/arch/arm64/boot/Image" \
-    "$OUT/initramfs.cpio.gz" \
-    "$OUT/boot.qcdt" \
-    "$BOOT" >> "$LOG" 2>&1
+echo "[6/6] building boot images"
+for m in $MODELS; do
+    run "$ROOT/scripts/make-bootimg.sh" \
+        "$SRC/arch/arm64/boot/Image" \
+        "$OUT/initramfs.cpio.gz" \
+        "$OUT/boot-$(board "$m").qcdt" \
+        "$OUT/boot-$(board "$m")-linux-root.img"
+done
 
 echo "done:"
-ls -l "$BOOT" "$OUT/initramfs.cpio.gz" "$OUT/boot.qcdt" "$OUT/modules.tar.gz"
-sha256sum "$BOOT"
+ls -l "$OUT/initramfs.cpio.gz" "$OUT/modules.tar.gz"
+for m in $MODELS; do
+    ls -l "$OUT/boot-$(board "$m")-linux-root.img"
+    sha256sum "$OUT/boot-$(board "$m")-linux-root.img"
+done

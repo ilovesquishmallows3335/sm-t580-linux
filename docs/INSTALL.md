@@ -6,7 +6,7 @@ Something does not work? See [Problems](PROBLEMS.md).
 
 | | |
 |---|---|
-| Tablet | **SM-T585**. Look in Android: Settings, About tablet |
+| Tablet | **SM-T585**, or **SM-T580** ([not tested yet](SM-T580.md)). Look in Android: Settings, About tablet |
 | Recovery | [TWRP](https://twrp.me) |
 | Android | Tested on **LineageOS 17.1 (Android 10)**. Others are not tested |
 | `/data` | **Not encrypted**, and ext4 |
@@ -41,7 +41,8 @@ here writes to EFS, but a copy is good to have.
 
 ## 2. Flash the zip
 
-1. Copy `t585-linux.zip` from [Releases](../../../releases) to the tablet.
+1. Copy `t585-linux.zip` (SM-T585) or `t580-linux.zip` (SM-T580) to the tablet. The zip
+   checks the tablet, and the wrong one changes nothing.
 2. In TWRP tap **Install**, choose the zip and swipe.
 3. Restart. The boot menu comes.
 

@@ -1,5 +1,5 @@
 [Unit]
-Description=SM-T585 audio mixer setup
+Description=SM-T580/T585 audio mixer setup
 After=sound.target alsa-restore.service
 
 [Service]

@@ -1,5 +1,7 @@
 # SIM and modem
 
+Only the SM-T585 has a modem. On the SM-T580 the installer leaves this step out.
+
 Mobile data has its normal switch in every desktop. Calls and SMS do not work.
 
 "Install a distro" sets it up if you leave **SIM and modem** on yes.

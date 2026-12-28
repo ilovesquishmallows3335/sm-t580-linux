@@ -45,13 +45,16 @@ scripts/build.sh            # kernel and boot image
 scripts/build-release.sh    # the zips
 ```
 
+Both make the files for both tablets. For only one: `MODELS=t580` in front of each command.
+
 | Result | What |
 |---|---|
-| `out/release/t585-linux.zip` | Flash it in TWRP |
+| `out/release/t585-linux.zip`, `t580-linux.zip` | Flash it in TWRP |
 | `out/release/animation-maker.zip` | The animation maker, for a PC |
 | `out/release/boot-backup.py` | Saves and restores the boot image, for a PC |
 | `out/release/connect.py` | Opens the rescue shell or a distro on a PC |
-| `out/boot-gtaxllte-linux-root.img` | Only the boot image. At most 33,554,432 bytes |
+| `out/boot-gtaxllte-linux-root.img` | Only the boot image, SM-T585. At most 33,554,432 bytes |
+| `out/boot-gtaxlwifi-linux-root.img` | The same for the SM-T580 |
 
 The files contain the day of the build, but not your name, computer or time zone.
 `BUILD_DAY=2026-01-31` sets another day.
@@ -87,7 +90,8 @@ New files:
 
 | Path in `kernel/` | What |
 |---|---|
-| `arch/arm64/boot/dts/exynos/exynos7870-gtaxllte*` | The description of this tablet |
+| `arch/arm64/boot/dts/exynos/exynos7870-gtaxl-*.dtsi` | What both tablets share |
+| `arch/arm64/boot/dts/exynos/exynos7870-gtaxllte.dts`, `exynos7870-gtaxlwifi.dts` | What only the SM-T585, or the SM-T580, has |
 | `drivers/misc/t585-modem/` | Modem |
 | `drivers/misc/t585-address.c` | Wi-Fi and Bluetooth addresses |
 | `drivers/misc/t585-restart.c` | Makes a restart a real restart, not power off |

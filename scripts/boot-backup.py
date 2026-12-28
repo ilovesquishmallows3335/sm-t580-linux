@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0
 # Copyright (C) 2026 0xweird0
 # https://github.com/0xweird0/sm-t585-linux
-"""Save the boot image of an SM-T585 on the PC, and write it back.
+"""Save the boot image of an SM-T580 or SM-T585 on the PC, and write it back.
 
   python3 boot-backup.py backup           tablet in TWRP, USB cable connected
   python3 boot-backup.py restore [FILE]   tablet in the rescue shell or in TWRP
@@ -95,8 +95,8 @@ class Adb:
         else:
             return "No access to the boot image from here. Start TWRP and try again."
         model = self.run("shell", "getprop ro.product.device; getprop ro.boot.bootloader")
-        if "gtaxllte" not in model and "T585" not in model:
-            return "This is not an SM-T585 (it says: " + " ".join(model.split()) + ")."
+        if not any(m in model for m in ("gtaxllte", "gtaxlwifi", "T585", "T580")):
+            return "This is not an SM-T580 or SM-T585 (it says: " + " ".join(model.split()) + ")."
         return None
 
     def script(self, text, *args):
@@ -160,8 +160,8 @@ class Rescue:
             return "The rescue shell does not answer over USB."
         self.s.settimeout(90)
         out = self.command("cat /proc/device-tree/compatible | tr '\\000' ' '; id -u")
-        if "gtaxllte" not in out:
-            return "The device at the USB address is not an SM-T585."
+        if "gtaxllte" not in out and "gtaxlwifi" not in out:
+            return "The device at the USB address is not an SM-T580 or SM-T585."
         return None
 
     def until(self, mark):

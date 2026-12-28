@@ -7,22 +7,36 @@ OUT=${OUT:-$ROOT/out}
 export TZ=UTC
 DAY=${BUILD_DAY:-$(date +%Y-%m-%d)}
 export OUT BUILD_DAY="$DAY"
-[ -s "$OUT/boot-gtaxllte-linux-root.img" ] || { echo "run scripts/build.sh first" >&2; exit 1; }
+MODELS=${MODELS:-"t585 t580"}
+boot() {
+	case $1 in
+	t585) echo "$OUT/boot-gtaxllte-linux-root.img" ;;
+	t580) echo "$OUT/boot-gtaxlwifi-linux-root.img" ;;
+	*) echo "unknown tablet: $1 (t585 or t580)" >&2; return 1 ;;
+	esac
+}
+for m in $MODELS; do
+	img=$(boot "$m") || exit 1
+	[ -s "$img" ] || { echo "$img is missing, run scripts/build.sh first" >&2; exit 1; }
+done
 "$ROOT/scripts/build-data-folder.sh"
 D=$OUT/release/files
 rm -rf "$OUT/release"
+for m in $MODELS; do
 M=$D/META-INF/com/google/android
 mkdir -p "$M"
-cp "$OUT/boot-gtaxllte-linux-root.img" "$D/boot.img"
+cp "$(boot "$m")" "$D/boot.img"
+echo "$m" > "$D/tablet"
 cp "$OUT/data-linux.tar.gz" "$ROOT/scripts/install-on-tablet.sh" "$D/"
 cp "$ROOT/scripts/twrp-update-binary" "$M/update-binary"
 echo "# TWRP runs update-binary" > "$M/updater-script"
 cd "$D"
-sha256sum boot.img data-linux.tar.gz > SHA256SUMS
+sha256sum boot.img data-linux.tar.gz tablet > SHA256SUMS
 find . -exec touch -d "$DAY" {} +
-python3 -m zipfile -c ../t585-linux.zip META-INF boot.img data-linux.tar.gz install-on-tablet.sh SHA256SUMS
+python3 -m zipfile -c "../$m-linux.zip" META-INF boot.img data-linux.tar.gz tablet install-on-tablet.sh SHA256SUMS
 cd ..
 rm -r files
+done
 mkdir -p maker/animation-maker
 for f in README.md anim.js build-fx.sh fx.c fx.wasm index.html maker.py make-themes.py preview.html worker.js; do
 	cp "$ROOT/animation-maker/$f" maker/animation-maker/
@@ -32,5 +46,5 @@ find maker -exec touch -d "$DAY" {} +
 (cd maker && python3 -m zipfile -c ../animation-maker.zip animation-maker)
 rm -r maker
 cp "$ROOT/scripts/boot-backup.py" "$ROOT/scripts/connect.py" .
-python3 -m zipfile -l t585-linux.zip
-sha256sum t585-linux.zip animation-maker.zip boot-backup.py connect.py
+for m in $MODELS; do python3 -m zipfile -l "$m-linux.zip"; done
+sha256sum ./*-linux.zip animation-maker.zip boot-backup.py connect.py

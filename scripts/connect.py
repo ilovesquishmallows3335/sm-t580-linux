@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0
 # Copyright (C) 2026 0xweird0
 # https://github.com/0xweird0/sm-t585-linux
-"""Open the rescue shell of an SM-T585 on the PC, or go into one of its distros.
+"""Open the rescue shell of an SM-T580 or SM-T585 on the PC, or go into one of its distros.
 
   python3 connect.py                      rescue shell over the USB cable
   python3 connect.py ADDRESS              over Wi-Fi (tap "Wi-Fi shell" on the tablet)
@@ -86,8 +86,9 @@ class Tablet:
             die("No answer over USB. Open the rescue shell in the boot menu and connect the\n"
                 "cable. Over Wi-Fi: tap Wi-Fi shell, then python3 connect.py ADDRESS")
         self.s.settimeout(20)
-        if "gtaxllte" not in self.command("cat /proc/device-tree/compatible | tr '\\000' ' '"):
-            die("This device is not an SM-T585.")
+        model = self.command("cat /proc/device-tree/compatible | tr '\\000' ' '")
+        if "gtaxllte" not in model and "gtaxlwifi" not in model:
+            die("This device is not an SM-T580 or SM-T585.")
 
     def until(self, mark):
         got = b""

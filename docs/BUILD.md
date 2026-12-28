@@ -1,14 +1,16 @@
 # Build it yourself
 
-You need Debian or Ubuntu, and about 6 GB of free space.
+You need Debian or Ubuntu, and about 6 GB of free space. It has to be a new one, like Ubuntu
+26.04: the linker (binutils) must know `CONFIG_RELR`. The 2.42 of Ubuntu 24.04 does not, and then
+the kernel is 2 MB larger and the boot image does not fit.
 
 ## 1. Get the tools and the code
 
 ```
 sudo apt install build-essential bc bison flex libssl-dev libelf-dev libfdt-dev \
     gcc-aarch64-linux-gnu libc6-dev-arm64-cross python3 cpio zstd mkbootimg git
-git clone --depth 1 https://github.com/0xweird0/sm-t585-linux
-cd sm-t585-linux
+git clone --depth 1 https://github.com/ilovesquishmallows3335/sm-t580-linux
+cd sm-t580-linux
 ```
 
 ## 2. Add the missing file

@@ -26,10 +26,10 @@ Sign in as `luma` with the password `1234`, and change it. SSH is turned off bec
 Luma's own apps are installed while the image is made. The tablet does not have enough memory for
 that: in the emulator it used all of the 2 GB and all of the swap.
 
-Compress the image with `zstd`, and send it with `tools/luma/send-luma.py` while the tablet is in TWRP.
+Compress the image with `zstd`, and send it with `tools/send-image.py` while the tablet is in TWRP.
 It leaves out the empty parts, reads every piece back from the tablet, and goes on where it stopped.
 Build its helper first:
 
 ```
-aarch64-linux-gnu-gcc -O2 -static -s -o tools/luma/sparse-write tools/luma/sparse-write.c
+aarch64-linux-gnu-gcc -O2 -static -s -o tools/sparse-write tools/sparse-write.c
 ```

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0
-// Runs on the tablet, for send-luma.py.
+// Runs on the tablet, for send-image.py.
 //   sparse-write put CHUNK FILE OFFSET   write a piece, leave holes for zeros, read it back
 //   sparse-write sum FILE OFFSET LENGTH  only read it
 //   sparse-write size FILE LENGTH        set the length

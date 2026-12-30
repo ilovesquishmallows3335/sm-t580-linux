@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0
-"""Put Luma on the tablet, as a system for the boot menu.
+"""Put a system for the boot menu on the tablet.
 
-  python3 send-luma.py [luma.img.zst]
+  python3 send-image.py denial.img.zst
 
-The image can also be in parts: luma.img.zst.part1, .part2 and so on. SHA256SUMS, if it is
+The image can also be in parts: denial.img.zst.part1, .part2 and so on. SHA256SUMS, if it is
 there, is used to check them first. The tablet must be in TWRP, with the USB cable connected.
 sparse-write must be in the same folder. Was it stopped? Start it again, it goes on.
 Needs adb and zstd (Debian, Ubuntu: apt install adb zstd. Arch: pacman -S android-tools zstd).
 """
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -18,9 +19,8 @@ import tempfile
 import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TO, TOOL, PIECE = "/data/linux/images/luma.img", "/tmp/sparse-write", "/tmp/luma-piece"
-PART = TO + ".part"
-NEED = 8500 * 1024  # KB: the system, and a little room for files
+TOOL, PIECE = "/tmp/sparse-write", "/tmp/image-piece"
+NEED = {"luma": 8500, "denial": 4000}  # MB: the system, and a little room for files
 STEP = 64 << 20
 
 
@@ -77,7 +77,7 @@ def feed(parts, pipe):
         pass
 
 
-def send(data, at, digest, folder):
+def send(data, at, digest, folder, to):
     """One piece: push it, let the tablet write it and read it back. Up to 4 times."""
     path = os.path.join(folder, "piece")
     with open(path, "wb") as f:
@@ -88,7 +88,7 @@ def send(data, at, digest, folder):
         if code:
             said.append("push: " + out[-200:])
             continue
-        out = sh(f"{TOOL} put {PIECE} {PART} {at}")
+        out = sh(f"{TOOL} put {PIECE} {to} {at}")
         if out.split() == ["SUM", digest]:
             return len(said)
         said.append("tablet: " + (out[-200:] or "no answer"))
@@ -98,7 +98,15 @@ def send(data, at, digest, folder):
 
 
 def main():
-    image = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "luma.img.zst")
+    if len(sys.argv) != 2 or not sys.argv[1].endswith(".img.zst"):
+        sys.exit(__doc__.strip())
+    image = sys.argv[1]
+    name = os.path.basename(image)[:-len(".img.zst")]
+    if not re.fullmatch(r"[A-Za-z0-9._-]+", name):
+        die("Use only letters, digits, dots and - in the name of the image.")
+    to = f"/data/linux/images/{name}.img"
+    part = to + ".part"
+    need = NEED.get(name, 4000) * 1024
     helper = os.path.join(HERE, "sparse-write")
     for tool in ("adb", "zstd"):
         if not shutil.which(tool):
@@ -114,14 +122,14 @@ def main():
         die("/data is not open in TWRP.")
     if sh("[ -d /data/linux/images ] && echo yes") != "yes":
         die("/data/linux/images is missing. Flash the zip of the boot menu first.")
-    if sh(f"[ -e {TO} ] && echo yes") == "yes":
-        die(f"{TO} is there already. Delete it in TWRP first, if you do not need it.")
-    going_on = sh(f"[ -e {PART} ] && echo yes") == "yes"
+    if sh(f"[ -e {to} ] && echo yes") == "yes":
+        die(f"{to} is there already. Delete it in TWRP first, if you do not need it.")
+    going_on = sh(f"[ -e {part} ] && echo yes") == "yes"
     free = int(sh("df -k /data | tail -n 1").split()[-3])
     if going_on:
-        free += int(sh(f"du -k {PART}").split()[0])
-    if free < NEED:
-        die(f"Only {free / 1048576:.1f} GB free on the tablet. Luma needs {NEED / 1048576:.1f} GB.")
+        free += int(sh(f"du -k {part}").split()[0])
+    if free < need:
+        die(f"Only {free / 1048576:.1f} GB free on the tablet. {name} needs {need / 1048576:.1f} GB.")
     code, out = adb("push", helper, TOOL)
     if code:
         die("The helper could not be copied: " + out)
@@ -138,22 +146,23 @@ def main():
         while data := unpack.stdout.read(STEP):
             if data.count(0) != len(data):
                 digest = hashlib.sha256(data).hexdigest()
-                if not going_on or sh(f"{TOOL} sum {PART} {at} {len(data)}").split() != ["SUM", digest]:
-                    again += send(data, at, digest, folder)
+                if not going_on or sh(f"{TOOL} sum {part} {at} {len(data)}").split() != ["SUM", digest]:
+                    again += send(data, at, digest, folder, part)
             at += len(data)
             print(f"\r{at / (1 << 30):.1f} GB, each piece checked", end="", flush=True)
     sh(f"rm -f {PIECE}")
     if unpack.wait():
         die(f"{image} is damaged. Download it again.")
-    if (out := sh(f"{TOOL} size {PART} {at}")) != "OK":
+    if (out := sh(f"{TOOL} size {part} {at}")) != "OK":
         die("The file could not be finished: " + out)
-    sh(f"mv {PART} {TO}; sync")
-    if sh(f"[ -s {TO} ] && echo yes") != "yes":
+    sh(f"mv {part} {to}; sync")
+    if sh(f"[ -s {to} ] && echo yes") != "yes":
         die("The file could not be finished.")
     if again:
         print(f"\nNote: {again} pieces had to be sent again. The cable or the port may be bad.", end="")
-    print("\nDone. Restart the tablet and choose luma in the boot menu.\n"
-          "Sign in as Luma, password 1234, and change it.")
+    print(f"\nDone. Restart the tablet and choose {name} in the boot menu.")
+    if name == "luma":
+        print("Sign in as Luma, password 1234, and change it.")
 
 
 if __name__ == "__main__":

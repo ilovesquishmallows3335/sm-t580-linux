@@ -27,7 +27,8 @@ Luma's own apps are installed while the image is made. The tablet does not have 
 that: in the emulator it used all of the 2 GB and all of the swap.
 
 Compress the image with `zstd`, and send it with `tools/luma/send-luma.py` while the tablet is in TWRP.
-It leaves out the empty parts and checks the copy. Build its helper first:
+It leaves out the empty parts, reads every piece back from the tablet, and goes on where it stopped.
+Build its helper first:
 
 ```
 aarch64-linux-gnu-gcc -O2 -static -s -o tools/luma/sparse-write tools/luma/sparse-write.c

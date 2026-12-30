@@ -217,6 +217,7 @@ one feels faster.
 |---|---|
 | [Install](docs/INSTALL.md) | Every step, update, remove |
 | [SM-T580](docs/SM-T580.md) | What is different, and what to check first |
+| [Luma](docs/LUMA.md) | An experiment: another system for the boot menu |
 | [Problems](docs/PROBLEMS.md) | What the tablet says, and how to fix it |
 | [Connect from a PC](docs/CONNECT.md) | Repair a distro that does not start, over USB or Wi-Fi |
 | [Boot menu](docs/BOOT-MENU.md) | Every line, all settings, the rescue shell |

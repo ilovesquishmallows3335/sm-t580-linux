@@ -20,3 +20,5 @@ board.bin
 
 boot-android*.img*
 boot-linux*.img*
+/tools/luma/sparse-write
+*.img.zst

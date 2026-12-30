@@ -4,7 +4,8 @@
 
   python3 send-luma.py [luma.img.zst]
 
-The tablet must be in TWRP, with the USB cable connected. sparse-write must be in the
+The image can also be in parts: luma.img.zst.part1, .part2 and so on. SHA256SUMS, if it is
+there, is used to check them first. The tablet must be in TWRP, with the USB cable connected. sparse-write must be in the
 same folder. Needs adb and zstd (Debian, Ubuntu: sudo apt install adb zstd).
 """
 import hashlib
@@ -12,6 +13,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TO, TOOL = "/data/linux/images/luma.img", "/tmp/sparse-write"
@@ -27,15 +29,51 @@ def sh(text):
     return r.stdout.decode(errors="replace").strip()
 
 
+def check(parts, sums):
+    """Every part that SHA256SUMS names must be here and undamaged."""
+    if not os.path.exists(sums):
+        return
+    want = {}
+    for line in open(sums):
+        digest, name = line.split()
+        want[name.lstrip("*")] = digest
+    have = {os.path.basename(p): p for p in parts}
+    missing = [n for n in want if n not in have]
+    if missing:
+        die("Missing: " + ", ".join(missing))
+    print("Checking the files ...")
+    for name, path in have.items():
+        with open(path, "rb") as f:
+            if name in want and hashlib.file_digest(f, "sha256").hexdigest() != want[name]:
+                die(f"{name} is damaged. Download it again.")
+
+
+def feed(parts, pipe):
+    try:
+        for p in parts:
+            with open(p, "rb") as f:
+                shutil.copyfileobj(f, pipe, 1 << 20)
+        pipe.close()
+    except OSError:
+        pass
+
+
 def main():
     image = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "luma.img.zst")
     helper = os.path.join(HERE, "sparse-write")
     for tool in ("adb", "zstd"):
         if not shutil.which(tool):
             die(f"{tool} is missing. Debian, Ubuntu: sudo apt install adb zstd")
-    for f in (image, helper):
-        if not os.path.exists(f):
-            die(f"{f} is missing.")
+    parts = [image]
+    if not os.path.exists(image):
+        parts = []
+        while os.path.exists(f"{image}.part{len(parts) + 1}"):
+            parts.append(f"{image}.part{len(parts) + 1}")
+    if not parts:
+        die(f"{image} is missing.")
+    if not os.path.exists(helper):
+        die(f"{helper} is missing.")
+    check(parts, os.path.join(os.path.dirname(os.path.abspath(image)), "SHA256SUMS"))
     if sh("id -u") != "0":
         die("No access to the tablet. Start TWRP, connect the cable, and try again.")
     if sh("grep -c ' /data ' /proc/mounts") == "0":
@@ -51,9 +89,10 @@ def main():
     sh(f"chmod 755 {TOOL}")
 
     print("Copying. Do not unplug the cable. This takes 5 to 20 minutes.")
-    unpack = subprocess.Popen(["zstd", "-dc", image], stdout=subprocess.PIPE)
+    unpack = subprocess.Popen(["zstd", "-dc"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     send = subprocess.Popen(["adb", "exec-in", f"{TOOL} {TO}.part"], stdin=subprocess.PIPE,
                             stdout=subprocess.DEVNULL)
+    threading.Thread(target=feed, args=(parts, unpack.stdin), daemon=True).start()
     digest, done = hashlib.sha256(), 0
     try:
         while part := unpack.stdout.read(1 << 20):

@@ -25,6 +25,13 @@ python3 tools/send-image.py denial.img.zst
 **First start:** setup asks for language, time zone, Wi-Fi, your name, a password and a PIN. At **No
 secure encryption** choose **Without encryption**. This kernel cannot encrypt files.
 
+**Too slow?** In Denial's terminal, then restart. `sh speed.sh undo` takes it back:
+
+```
+curl -fLO https://raw.githubusercontent.com/ilovesquishmallows3335/sm-t580-linux/main/tools/denial/speed.sh
+sh speed.sh
+```
+
 | What is different from Denial's image | Why |
 |---|---|
 | No Droidloom (Android apps) | The kernel has no binder. It is also half of the image |

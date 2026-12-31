@@ -1,0 +1,44 @@
+#!/sbin/openrc-run
+# SPDX-License-Identifier: GPL-2.0
+# From gtaxl-speed and gtaxl-memory of Cheip OS's port for the SM-T585, without the
+# overclock and without touching the partition USERDATA.
+description="Sound, memory and speed for the Galaxy Tab A 10.1"
+pidfile="/run/t580-heat.pid"
+
+depend() {
+	after cheip-shell postmarketos-zram-swap
+}
+
+start() {
+	ebegin "Setting up the tablet"
+	z=/sys/block/zram0
+	if [ -e $z ] && [ "$(cat $z/disksize)" -lt 2684354560 ]; then
+		swapoff /dev/zram0 2>/dev/null
+		echo 1 > $z/reset
+		echo lz4 > $z/comp_algorithm
+		echo 2560M > $z/disksize && mkswap /dev/zram0 >/dev/null && swapon -p 100 /dev/zram0
+	fi
+	echo 0 > /proc/sys/vm/page-cluster
+	echo 50 > /proc/sys/vm/vfs_cache_pressure
+	echo y > /sys/kernel/mm/lru_gen/enabled 2>/dev/null
+	echo 1000 > /sys/kernel/mm/lru_gen/min_ttl_ms 2>/dev/null
+	( /usr/local/bin/gtaxllte-audio-init.sh ) >/var/log/t580-audio.txt 2>&1 &
+	# Full clock while the tablet is cool: the battery is over 42 degrees, then slower
+	( gov() { for f in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do echo $1 > $f; done
+		  for f in /sys/class/devfreq/*gpu*/governor; do echo $2 > $f; done; }
+	  hot=0
+	  while :; do
+		v=$(cat /sys/class/power_supply/*/temp 2>/dev/null | sort -n | tail -n 1)
+		if [ "${v:-0}" -gt 420 ]; then hot=1; elif [ "${v:-0}" -lt 380 ]; then hot=0; fi
+		if [ $hot = 1 ]; then gov schedutil simple_ondemand; else gov performance performance; fi
+		sleep 30
+	  done ) >/dev/null 2>&1 &
+	echo $! > "$pidfile"
+	eend 0
+}
+
+stop() {
+	[ ! -f "$pidfile" ] || kill "$(cat "$pidfile")" 2>/dev/null
+	rm -f "$pidfile"
+	return 0
+}

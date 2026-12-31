@@ -217,6 +217,7 @@ one feels faster.
 |---|---|
 | [Install](docs/INSTALL.md) | Every step, update, remove |
 | [SM-T580](docs/SM-T580.md) | What is different, and what to check first |
+| [Cheip OS](docs/CHEIP.md) | An experiment: a very light system for old tablets |
 | [Denial Mobile](docs/DENIAL.md) | An experiment: Arch Linux ARM with a touch desktop |
 | [Luma](docs/LUMA.md) | An experiment: another system for the boot menu |
 | [Problems](docs/PROBLEMS.md) | What the tablet says, and how to fix it |

@@ -20,7 +20,7 @@ import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOL, PIECE = "/tmp/sparse-write", "/tmp/image-piece"
-NEED = {"luma": 8500, "denial": 4000}  # MB: the system, and a little room for files
+NEED = {"luma": 8500, "denial": 4000, "cheip": 3000}  # MB: the system, and a little room for files
 STEP = 64 << 20
 
 

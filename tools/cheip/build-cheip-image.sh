@@ -8,6 +8,8 @@
 # PORT.img is an unpacked 64-bit image from the project's release "ports", for example
 # oneplus-fajita.img. CHEIP-OS-SOURCE is a clone of the project: its port for the SM-T585,
 # devices/samsung-gtaxllte, has the settings for this hardware.
+# CHEIP_SHELL=cheip-shell-aarch64, from the release "shell-dev", puts in a shell with the Skia
+# renderer. It is the fastest on this GPU, and the images do not always have it.
 # Needs: simg2img (android-sdk-libsparse-utils), rsync, e2fsprogs, kmod, network, and a build
 # of this project in out/. On a PC that is not arm64 also qemu-user-static with binfmt.
 set -euo pipefail
@@ -103,6 +105,8 @@ depmod -b "$R" "$K"
 cp -r "$I/firmware/ath10k" "$R/usr/lib/firmware/"
 put() { install -D -m "$1" "$2" "$R/$3"; }
 put 644 "$P/cheip-shell.env" var/lib/cheip/shell.env
+[ -z "${CHEIP_SHELL:-}" ] || put 755 "$CHEIP_SHELL" usr/bin/cheip-shell
+grep -aq Skia "$R/usr/bin/cheip-shell" || echo "note: this shell has no Skia renderer, see CHEIP_SHELL above"
 put 644 "$P/60-gtaxl-audio.conf" etc/alsa/conf.d/60-gtaxl-audio.conf
 put 644 "$P/gtaxl-wifi-mac.conf" etc/NetworkManager/conf.d/gtaxl-wifi-mac.conf
 put 644 "$P/90-gtaxl-mfc.rules" usr/lib/udev/rules.d/90-gtaxl-mfc.rules
